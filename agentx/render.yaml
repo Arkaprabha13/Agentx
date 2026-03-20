@@ -1,0 +1,29 @@
+# ==================================================
+# Render Blueprint — One-Click Deploy
+# https://render.com/docs/blueprint-spec
+# ==================================================
+
+services:
+  - type: web
+    name: agentx
+    runtime: python
+    plan: free
+    region: oregon
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn agentx.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false  # User must set this manually in Render dashboard
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: PYTHON_VERSION
+        value: "3.12.0"
+      - key: MEMORY_BACKEND
+        value: dict

@@ -1,0 +1,340 @@
+# AgentX - Project Pathways & Reference Guide
+# Multi-Agent Collaboration Framework for the Legal Domain
+# Generated: 2026-03-15
+
+================================================================================
+1. PROJECT OVERVIEW
+================================================================================
+
+AgentX is a LangGraph-powered multi-agent orchestration framework designed for
+the legal domain. It routes legal tasks (contract review, risk analysis) to
+specialised AI agents, executes them through a state-graph workflow, persists
+context to an in-memory store, and exposes everything via a FastAPI REST API.
+
+LLM Provider : Groq (https://console.groq.com)
+Model         : qwen/qwen3-32b
+Framework     : LangChain + LangGraph
+API Layer     : FastAPI + Uvicorn
+Memory        : In-memory Python dict (swappable to Redis)
+Python        : 3.12 (conda env: agentx)
+
+
+================================================================================
+2. DIRECTORY STRUCTURE & FILE MAP
+================================================================================
+
+d:\EURON_PROJECT\agentx\
+|
+|-- .env                          # Groq API key (user-provided)
+|-- requirements.txt              # pip dependencies
+|-- main.py                       # FastAPI app, endpoints, lifespan, serves frontend
+|
+|-- static\
+|   |-- index.html                # Frontend dashboard (single-page app)
+|
+|-- models\
+|   |-- __init__.py
+|   |-- schemas.py                # All Pydantic models & enums
+|
+|-- core\
+|   |-- __init__.py
+|   |-- memory.py                 # MemoryStore (in-memory dict)
+|   |-- agent_manager.py          # AgentManager (agent registry)
+|   |-- orchestrator.py           # AgentOrchestrator (LangGraph StateGraph)
+|
+|-- agents\
+|   |-- __init__.py
+|   |-- base.py                   # LegalAgent abstract base class
+|   |-- specialized.py            # ContractReviewAgent, RiskAnalysisAgent
+
+
+================================================================================
+3. DATA MODELS  (models/schemas.py)
+================================================================================
+
+Enums:
+  - TaskStatus      : pending | in_progress | completed | failed
+  - AgentStatus     : idle | busy | error
+  - AgentType       : contract_review | risk_analysis | general
+
+Request/Response:
+  - TaskRequest               -> task_id, input_data, metadata, agent_type
+  - AgentResponse             -> task_id, output_data, status, errors, execution_time_ms
+  - AgentRegistrationRequest  -> agent_id, agent_type, name, config
+  - AgentInfo                 -> agent_id, agent_type, name, status
+
+Internal:
+  - AgentState                -> Mutable state carried through workflow
+  - MemoryRecord              -> Persisted context (agent_id, conversation_id, data, timestamp)
+  - LogEntry                  -> Execution log (task_id, timestamp, stage, message)
+
+
+================================================================================
+4. AGENT ARCHITECTURE
+================================================================================
+
+4a. LegalAgent  (agents/base.py)
+------------------------------------
+  - Abstract base class (ABC)
+  - Constructor: agent_id, name, model="qwen/qwen3-32b", temperature=0.2
+  - Uses ChatGroq from langchain_groq (reads GROQ_API_KEY from env)
+  - Abstract method: process_input(state: AgentState) -> AgentState
+  - Helper:  invoke_llm(system_prompt, user_input) -> str
+  - Helper:  add_memory(record), get_info()
+
+4b. ContractReviewAgent  (agents/specialized.py)
+------------------------------------
+  - Inherits LegalAgent
+  - System prompt: senior contract review specialist
+  - Analyses:  key clauses, missing clauses, ambiguous language, risk assessment
+  - On success: status=COMPLETED, output_data=LLM response, history updated
+  - On failure: status=FAILED, error appended
+
+4c. RiskAnalysisAgent  (agents/specialized.py)
+------------------------------------
+  - Inherits LegalAgent
+  - System prompt: expert legal risk analyst
+  - Analyses: material risks, severity scoring (1-10), mitigation strategies
+  - Same success/failure pattern as ContractReviewAgent
+
+
+================================================================================
+5. CORE COMPONENTS
+================================================================================
+
+5a. MemoryStore  (core/memory.py)
+------------------------------------
+  Methods:
+    save_context(agent_id, conversation_id, data)  -> MemoryRecord
+    load_context(agent_id, conversation_id)         -> MemoryRecord | None
+    delete_context(agent_id, conversation_id)       -> bool
+    list_conversations(agent_id)                    -> list[str]
+    clear_agent(agent_id)                           -> int
+    clear_all()                                     -> None
+
+  Internal layout:  _store[agent_id][conversation_id] -> MemoryRecord
+
+5b. AgentManager  (core/agent_manager.py)
+------------------------------------
+  Methods:
+    register_agent(agent: LegalAgent)         -> None  (raises ValueError on dup)
+    get_agent(agent_id: str)                  -> LegalAgent | None
+    get_agent_by_type(agent_type: AgentType)  -> LegalAgent | None
+    list_agents()                             -> list[AgentInfo]
+    remove_agent(agent_id: str)               -> bool
+    count                                     -> int (property)
+
+5c. AgentOrchestrator  (core/orchestrator.py)
+------------------------------------
+  LangGraph StateGraph with 4 nodes:
+
+    [route_task] --condition--> [process_task] --> [save_memory] --> [finalise] --> END
+         |                                                                 ^
+         +--- (no agent found) --------> skip -----> [finalise] -----------+
+
+  Node Details:
+    1. route_task    : Reads agent_type from state, finds matching agent via AgentManager
+    2. process_task  : Calls agent.process_input() with the AgentState
+    3. save_memory   : Persists input/output to MemoryStore
+    4. finalise      : Marks workflow complete, logs final status
+
+  Public API:
+    run_workflow(request: TaskRequest)   -> AgentResponse     (async)
+    route_task(request: TaskRequest)     -> str                (sync helper)
+    get_task_result(task_id: str)        -> AgentResponse | None
+    get_logs(task_id: str)               -> list[LogEntry]
+
+
+================================================================================
+6. API ENDPOINTS  (main.py)
+================================================================================
+
+  POST /tasks              Submit a legal task for agent processing
+                           Body: TaskRequest
+                           Returns: AgentResponse
+
+  GET  /tasks/{task_id}    Retrieve result of a previously submitted task
+                           Returns: AgentResponse | 404
+
+  GET  /agents             List all registered agents
+                           Returns: list[AgentInfo]
+
+  POST /agents             Register a new specialised agent at runtime
+                           Body: AgentRegistrationRequest
+                           Returns: AgentInfo (201) | 400
+
+  GET  /logs/{task_id}     Retrieve execution logs for traceability
+                           Returns: list[LogEntry] | 404
+
+  GET  /health             Liveness probe
+                           Returns: {"status": "healthy"}
+
+  GET  /                   Frontend dashboard (single-page app)
+                           Serves static/index.html
+
+  /static/*                Static file mount (CSS, JS, images)
+
+  Startup behaviour:
+    - Loads .env via python-dotenv
+    - Bootstraps 2 default agents: contract-review-default, risk-analysis-default
+    - Swagger docs available at /docs
+    - Frontend dashboard at /
+
+
+================================================================================
+7. FRONTEND DASHBOARD  (static/index.html)
+================================================================================
+
+  Single-page app served by FastAPI at http://localhost:8000/
+
+  Sections:
+    1. SUBMIT TASK       - Select agent type, paste legal text, click Submit
+    2. REGISTERED AGENTS - Live cards showing each agent's name, type, status
+    3. TASK RESULT       - Shows output, status badge, task ID, execution time
+    4. EXECUTION LOGS    - Table of timestamped workflow stages
+    5. REGISTER AGENT    - Register new agent instances at runtime
+
+  Tech:  Vanilla HTML/CSS/JS (no build step, no Node.js needed)
+  Theme: Dark mode GitHub-inspired design
+  API:   Calls the same /tasks, /agents, /logs, /health endpoints
+  Auto:  Health check polls every 30s, shows ONLINE/OFFLINE badge
+
+
+================================================================================
+7. ENVIRONMENT & SETUP
+================================================================================
+
+  Conda environment: agentx
+  Python version:    3.12.12
+
+  Setup commands:
+    conda activate agentx
+    cd d:\EURON_PROJECT
+    pip install -r agentx/requirements.txt
+
+  .env file (d:\EURON_PROJECT\agentx\.env):
+    GROQ_API_KEY=<paste-your-key-here>
+
+  Run the server:
+    python -m agentx.main
+    # starts on http://0.0.0.0:8000
+    # Frontend dashboard at http://localhost:8000/
+    # Swagger UI at http://localhost:8000/docs
+
+
+================================================================================
+8. REQUEST FLOW  (end-to-end pathway)
+================================================================================
+
+  User --> POST /tasks  {input_data: "...", agent_type: "contract_review"}
+    |
+    v
+  FastAPI submit_task()
+    |
+    v
+  orchestrator.run_workflow(TaskRequest)
+    |
+    v
+  LangGraph StateGraph executes:
+    |
+    +--> [route_task]
+    |      Selects ContractReviewAgent via AgentManager.get_agent_by_type()
+    |
+    +--> [process_task]
+    |      Calls agent.process_input(state)
+    |        -> agent.invoke_llm(system_prompt, input_data)
+    |        -> ChatGroq sends request to Groq API (qwen/qwen3-32b)
+    |        -> Groq returns LLM response
+    |        -> state.output_data = response, status = COMPLETED
+    |
+    +--> [save_memory]
+    |      MemoryStore.save_context(agent_id, task_id, {input, output})
+    |
+    +--> [finalise]
+    |      Logs completion
+    |
+    v
+  AgentResponse returned to user with output_data, status, execution_time_ms
+
+
+================================================================================
+9. DEPENDENCIES  (requirements.txt)
+================================================================================
+
+  fastapi         - REST API framework
+  uvicorn         - ASGI server
+  pydantic        - Data validation & serialisation
+  langchain       - Agent framework
+  langchain-groq  - Groq LLM integration (ChatGroq)
+  langchain-core  - Core LangChain primitives
+  langgraph       - StateGraph workflow orchestration
+  groq            - Groq Python SDK
+  python-dotenv   - .env file loading
+
+
+================================================================================
+10. GROQ-SPECIFIC NOTES & POTENTIAL ISSUES
+================================================================================
+
+  Model ID:
+    The model "qwen/qwen3-32b" is specified. Groq's model catalogue changes.
+    If Groq returns a "model not found" error, check the current available
+    models at https://console.groq.com/docs/models and update the model
+    string in agents/base.py line 38.
+
+  Rate Limits (free tier):
+    - Groq free tier enforces strict rate limits (~30 req/min, 14400 req/day)
+    - Long legal documents may hit token-per-minute caps
+    - The API will return HTTP 429 if limits are exceeded
+    - For production use, upgrade to a paid Groq plan
+
+  Token Context Window:
+    - qwen3-32b on Groq may have a smaller context window than on other
+      providers (~32K tokens). Very long contracts may need chunking.
+
+  Differences from OpenAI:
+    - Groq uses the same chat completion API format (OpenAI-compatible)
+    - langchain-groq's ChatGroq is a drop-in replacement for ChatOpenAI
+    - Function calling / tool use may differ -- not used in this project
+    - Streaming is supported by Groq but not used here
+
+
+================================================================================
+11. HOW TO EXTEND
+================================================================================
+
+  Add a new agent type:
+    1. Add enum value to AgentType in models/schemas.py
+    2. Create a new class inheriting LegalAgent in agents/specialized.py
+    3. Add the mapping in agent_manager.py _infer_type() and get_agent_by_type()
+    4. Add the mapping in main.py register_agent() endpoint
+
+  Switch to Redis memory:
+    Replace MemoryStore internals in core/memory.py with redis-py calls.
+    The public API (save_context / load_context) stays the same.
+
+  Add authentication:
+    Add FastAPI dependency injection with OAuth2 / API key middleware in main.py.
+
+
+================================================================================
+12. VERIFICATION RESULTS  (2026-03-15)
+================================================================================
+
+  [PASS] All module imports
+  [PASS] ChatGroq used (no ChatOpenAI references remain)
+  [PASS] GROQ_API_KEY env var used (no OPENAI_API_KEY references remain)
+  [PASS] Default model is qwen/qwen3-32b
+  [PASS] main.py loads .env via dotenv
+  [PASS] Agent registration & lookup
+  [PASS] MemoryStore save/load
+  [PASS] Full LangGraph workflow (ContractReviewAgent) - 6.89ms
+  [PASS] Full LangGraph workflow (RiskAnalysisAgent) - 2.8ms
+  [PASS] Task result caching
+  [PASS] Log retrieval (8 entries per workflow)
+  [PASS] FastAPI app loads with all 6 endpoints + dashboard route
+  [PASS] Frontend dashboard served at /
+  [PASS] Static mount at /static
+  [PASS] Server starts, /health returns {"status":"healthy"}
+  [PASS] /agents returns 2 default agents
+  [PASS] .env file exists with GROQ_API_KEY

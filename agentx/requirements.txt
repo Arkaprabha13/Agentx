@@ -1,0 +1,29 @@
+# AgentX - Dependencies
+# Python 3.10+
+
+fastapi>=0.110.0,<1.0.0
+uvicorn[standard]>=0.29.0,<1.0.0
+pydantic>=2.6.0,<3.0.0
+pydantic-settings>=2.2.0,<3.0.0
+langchain>=0.2.0,<1.0.0
+langchain-groq>=0.1.0,<1.0.0
+langchain-google-genai>=2.0.0,<3.0.0
+langchain-core>=0.2.0,<1.0.0
+langgraph>=0.2.0,<1.0.0
+langgraph-checkpoint-postgres>=2.0.0,<3.0.0
+asyncpg>=0.30.0,<1.0.0
+supabase>=2.4.0,<3.0.0
+groq>=0.9.0,<1.0.0
+python-dotenv>=1.0.0,<2.0.0
+python-multipart>=0.0.9,<1.0.0
+pymupdf>=1.24.0,<2.0.0
+python-docx>=1.1.0,<2.0.0
+
+# Vector memory (optional — FAISS backend)
+faiss-cpu>=1.8.0
+sentence-transformers>=3.0.0
+
+# Testing
+pytest>=8.0.0
+pytest-asyncio>=0.23.0
+httpx>=0.27.0

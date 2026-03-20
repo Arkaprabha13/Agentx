@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgentX SaaS | Legal AI Workspace</title>
+  <style>
+    :root {
+      --bg: #081220;
+      --bg-alt: #0f1f34;
+      --card: #122844;
+      --card-soft: #19375c;
+      --text: #eaf2ff;
+      --muted: #9ab1cd;
+      --line: #2f5078;
+      --accent: #26b3ff;
+      --accent-2: #34d399;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --radius: 14px;
+      --shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Manrope", "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 10% 10%, #15345c 0%, transparent 40%),
+        radial-gradient(circle at 80% 20%, #0f3f6f 0%, transparent 34%),
+        linear-gradient(180deg, var(--bg) 0%, #060d18 100%);
+      min-height: 100vh;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      border-right: 1px solid var(--line);
+      background: linear-gradient(180deg, #0e1f36, #0a1627);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #112944;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+
+    .badge {
+      font-size: 11px;
+      border-radius: 999px;
+      padding: 4px 10px;
+      background: #1f3d63;
+      color: #c4d9f6;
+      border: 1px solid #3a608f;
+      white-space: nowrap;
+    }
+
+    .sidebar .section-title {
+      margin: 0;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      padding: 0 8px;
+    }
+
+    .thread-list {
+      overflow: auto;
+      max-height: 52vh;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 2px;
+    }
+
+    .thread-item {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #0f253f;
+      padding: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .thread-item:hover { border-color: #4b78ad; transform: translateY(-1px); }
+    .thread-item.active { border-color: var(--accent); background: #123255; }
+
+    .thread-id {
+      font-family: "Cascadia Mono", "Consolas", monospace;
+      font-size: 11px;
+      color: #c4d9f6;
+      word-break: break-all;
+      margin-bottom: 5px;
+    }
+
+    .thread-meta {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sidebar-actions {
+      margin-top: auto;
+      display: grid;
+      gap: 8px;
+    }
+
+    .content {
+      padding: 18px;
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: 16px;
+    }
+
+    .topbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(15, 34, 58, 0.85);
+      padding: 12px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .status {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      font-size: 13px;
+      color: #cce2ff;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent-2);
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.8);
+    }
+
+    .backend-progress {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid #3f6798;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #10243d, #0a1b2f);
+      padding: 10px 12px;
+      font-size: 13px;
+      color: #d8e8ff;
+    }
+
+    .backend-progress.show {
+      display: inline-flex;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(150, 183, 223, 0.35);
+      border-top-color: #3cc3ff;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+      flex: 0 0 auto;
+    }
+
+    .spinner.tiny {
+      width: 12px;
+      height: 12px;
+      border-width: 2px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(18, 40, 68, 0.95), rgba(13, 31, 52, 0.95));
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .card-body { padding: 14px 16px; }
+
+    .field { margin-bottom: 12px; }
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 5px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    textarea, select, input[type="text"], input[type="file"] {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #0b1a2d;
+      color: var(--text);
+      padding: 10px 12px;
+      font: inherit;
+      outline: none;
+    }
+
+    textarea { min-height: 140px; resize: vertical; }
+    textarea:focus, select:focus, input:focus { border-color: var(--accent); }
+
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+      color: white;
+      background: #204f82;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+    .btn-secondary { background: #1f3f66; border-color: #3f6798; }
+    .btn-success { background: linear-gradient(135deg, #10b981, #059669); }
+
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .upload-zone {
+      border: 2px dashed #436c9f;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      color: var(--muted);
+      background: rgba(10, 25, 43, 0.55);
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .upload-zone.dragover {
+      border-color: var(--accent);
+      background: rgba(8, 37, 66, 0.7);
+      color: #d9ebff;
+    }
+
+    .agent-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      max-height: 240px;
+      overflow: auto;
+    }
+
+    .agent-item {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      background: #10253f;
+      font-size: 13px;
+    }
+
+    .doc-list {
+      max-height: 300px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .doc-item {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      background: #10253f;
+    }
+
+    .doc-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #e9f3ff;
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+
+    .doc-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .doc-preview {
+      color: #cfe3ff;
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+
+    .result-wrap {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      min-height: 36vh;
+    }
+
+    .result-toolbar {
+      display: flex;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      padding: 10px 14px;
+      background: #0f253f;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .result-toolbar-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .llm-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid #3f6798;
+      background: linear-gradient(135deg, #12335a, #17426f);
+      color: #dbe9ff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+    }
+
+    .result-body {
+      padding: 18px;
+      overflow: auto;
+      max-height: 54vh;
+    }
+
+    .markdown-body {
+      color: #d9e7fb;
+      line-height: 1.75;
+      font-size: 15px;
+    }
+
+    .markdown-body h1, .markdown-body h2, .markdown-body h3 {
+      line-height: 1.35;
+      margin-top: 1.2em;
+      margin-bottom: 0.5em;
+      color: #f3f8ff;
+    }
+
+    .markdown-body h1 { font-size: 28px; border-bottom: 1px solid #2f5078; padding-bottom: 8px; }
+    .markdown-body h2 { font-size: 22px; border-bottom: 1px solid #23476e; padding-bottom: 6px; }
+    .markdown-body h3 { font-size: 18px; }
+    .markdown-body p { margin: 0 0 12px; }
+    .markdown-body ul, .markdown-body ol { margin: 0 0 14px 22px; }
+    .markdown-body li { margin: 4px 0; }
+    .markdown-body hr { border: none; border-top: 1px solid #2f5078; margin: 14px 0; }
+    .markdown-body blockquote {
+      margin: 14px 0;
+      padding: 2px 12px;
+      border-left: 3px solid #3f6798;
+      color: #acc6e7;
+      background: #0b1b2f;
+    }
+
+    .markdown-body pre {
+      border: 1px solid #2f5078;
+      background: #06101d;
+      border-radius: 10px;
+      padding: 12px;
+      overflow-x: auto;
+    }
+
+    .markdown-body code {
+      font-family: "Cascadia Mono", "Consolas", monospace;
+      font-size: 12px;
+      background: #17385f;
+      border-radius: 4px;
+      padding: 1px 6px;
+    }
+
+    .markdown-body table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      display: block;
+      overflow-x: auto;
+    }
+
+    .markdown-body th, .markdown-body td {
+      border: 1px solid #2f5078;
+      padding: 8px 10px;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .markdown-body th { background: #103155; }
+
+    .toast-wrap {
+      position: fixed;
+      right: 14px;
+      top: 14px;
+      display: grid;
+      gap: 8px;
+      z-index: 30;
+    }
+
+    .toast {
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: white;
+      box-shadow: var(--shadow);
+      border: 1px solid transparent;
+      max-width: 360px;
+    }
+
+    .toast.ok { background: #0d9f6e; border-color: #59e2b5; }
+    .toast.err { background: #b3261e; border-color: #ff9d95; }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 9, 18, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 18px;
+    }
+
+    .modal-overlay.show { display: flex; }
+
+    .modal-card {
+      width: min(520px, 100%);
+      background: linear-gradient(180deg, #142c48, #0d1f35);
+      border: 1px solid #3a608f;
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .modal-card h3 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      color: #edf5ff;
+    }
+
+    .modal-card p {
+      margin: 0 0 14px;
+      color: #c4d9f6;
+      line-height: 1.6;
+      font-size: 14px;
+    }
+
+    .auth-card {
+      width: min(460px, 100%);
+      background: linear-gradient(160deg, #1a3558 0%, #10243d 48%, #0a1729 100%);
+      border: 1px solid #4f76a4;
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .auth-card::before {
+      content: "";
+      position: absolute;
+      top: -120px;
+      right: -80px;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(42, 173, 255, 0.35), transparent 70%);
+      pointer-events: none;
+    }
+
+    .auth-head {
+      margin-bottom: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .auth-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #cfe3ff;
+      background: rgba(15, 37, 64, 0.75);
+      border: 1px solid #3d6798;
+      border-radius: 999px;
+      padding: 5px 10px;
+      margin-bottom: 8px;
+    }
+
+    .auth-card h2 {
+      margin: 0 0 8px;
+      color: #edf5ff;
+      font-size: 24px;
+    }
+
+    .auth-card p {
+      margin: 0 0 14px;
+      color: #c4d9f6;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .auth-error {
+      display: none;
+      margin: 8px 0 12px;
+      border: 1px solid #be3b3b;
+      border-radius: 10px;
+      background: rgba(120, 20, 20, 0.28);
+      color: #ffd3d3;
+      padding: 9px 10px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .auth-error.show {
+      display: block;
+    }
+
+    .auth-separator {
+      margin: 12px 0 8px;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .auth-tab {
+      border: 1px solid #3a608f;
+      background: #0e2239;
+      color: #cde1ff;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 10px;
+      cursor: pointer;
+    }
+
+    .auth-tab.active {
+      border-color: #4ca8ff;
+      background: linear-gradient(135deg, #1a3a63, #204f82);
+      color: #ffffff;
+    }
+
+    .auth-hint {
+      margin-top: 8px;
+      color: #b7cfef;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .btn.auth-btn {
+      min-width: 110px;
+    }
+
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--line); }
+      .grid { grid-template-columns: 1fr; }
+      .thread-list { max-height: 220px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toast-wrap" id="toast-wrap"></div>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>AgentX SaaS</h1>
+        <span class="badge" id="status-badge">Checking</span>
+      </div>
+
+      <p class="section-title">Chat History</p>
+      <div class="thread-list" id="thread-list">
+        <div class="thread-item">Loading history...</div>
+      </div>
+
+      <div class="sidebar-actions">
+        <button class="btn btn-secondary" onclick="createNewThread()">New Thread</button>
+        <button class="btn btn-secondary" onclick="loadThreads()">Refresh History</button>
+      </div>
+    </aside>
+
+    <main class="content">
+      <section class="topbar">
+        <div class="status"><span class="status-dot"></span><span id="status-text">Platform online</span></div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <div id="credits-badge" class="badge">⚡ Loading credits...</div>
+          <div id="active-thread-label" class="badge">No active thread</div>
+        </div>
+      </section>
+
+      <section id="backend-progress" class="backend-progress" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="backend-progress-text">Waiting for backend task...</span>
+      </section>
+
+      <section class="grid">
+        <article class="card">
+          <div class="card-head">Legal Task Workspace</div>
+          <div class="card-body">
+            <div class="field">
+              <label for="agent-type">Agent Type</label>
+              <select id="agent-type"></select>
+            </div>
+            <div class="field">
+              <label for="input-data">Primary Document or Prompt (Text Option)</label>
+              <textarea id="input-data" placeholder="Paste legal text or ask a legal analysis question..."></textarea>
+            </div>
+            <div class="field">
+              <label for="secondary-input-data">Secondary Document (Text Option, for Cross-Referencer)</label>
+              <textarea id="secondary-input-data" placeholder="Optional: paste second document text to compare with the first"></textarea>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-primary" id="submit-btn" onclick="submitTask()">Run Analysis</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">Upload Documents (File Option for Primary and Secondary)</div>
+          <div class="card-body">
+            <div class="upload-zone" id="drop-zone">
+              Drop PRIMARY PDF/DOCX/TXT here, or click to select
+              <input type="file" id="file-input" accept=".pdf,.docx,.doc,.txt,.md" style="display:none" />
+            </div>
+            <div style="margin-top:10px;color:var(--muted);font-size:12px;line-height:1.5;">
+              Both text and uploaded files are persisted with the thread, so you can resume later from Chat History.
+            </div>
+            <div class="field" style="margin-top:12px;">
+              <label for="secondary-file-input">Secondary File (optional for contradiction analysis)</label>
+              <input type="file" id="secondary-file-input" accept=".pdf,.docx,.doc,.txt,.md" />
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-primary" id="upload-btn" onclick="uploadAndProcess()">Upload and Analyze</button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="grid" style="grid-template-columns: 0.9fr 1.1fr; min-height: 0;">
+        <article class="card">
+          <div class="card-head">Registered Agents</div>
+          <div class="card-body">
+            <div class="agent-grid" id="agent-grid"></div>
+          </div>
+        </article>
+
+        <article class="card result-wrap">
+          <div class="result-toolbar">
+            <div id="result-meta">No task executed yet</div>
+            <div class="result-toolbar-actions">
+              <span id="llm-route-badge" class="llm-badge">● Model pending</span>
+              <button class="btn btn-secondary" onclick="loadLogsForCurrentTask()">Fetch Logs</button>
+              <button class="btn btn-success" onclick="exportReport()">Export Report PDF</button>
+            </div>
+          </div>
+          <div class="result-body" id="result-body">
+            <div class="markdown-body">
+              <h2>Welcome</h2>
+              <p>Run a task or upload documents to generate a legal report.</p>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="grid" style="grid-template-columns: 1fr 1fr; min-height: 0;">
+        <article class="card">
+          <div class="card-head">Your Document Vault</div>
+          <div class="card-body">
+            <div class="doc-list" id="doc-list">
+              <div class="doc-item">Loading your uploads and text submissions...</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">Recent Activity Timeline</div>
+          <div class="card-body">
+            <div class="doc-list" id="activity-list">
+              <div class="doc-item">Loading activity...</div>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <div id="auth-overlay" class="modal-overlay show">
+    <div class="auth-card">
+      <div class="auth-head">
+        <div class="auth-kicker">Secure Workspace Access</div>
+        <h2>Welcome to AgentX</h2>
+        <p>Sign in to continue your legal workspace, restore thread history, and use your account credits.</p>
+      </div>
+      <div class="auth-tabs">
+        <button id="auth-tab-signin" class="auth-tab active" onclick="setAuthMode('signin')">Sign In</button>
+        <button id="auth-tab-signup" class="auth-tab" onclick="setAuthMode('signup')">Sign Up</button>
+      </div>
+      <div id="auth-error" class="auth-error"></div>
+      <div class="field">
+        <label for="auth-email">Email</label>
+        <input type="text" id="auth-email" placeholder="you@company.com" />
+      </div>
+      <div class="field">
+        <label for="auth-password">Password</label>
+        <input type="password" id="auth-password" placeholder="Enter your password" />
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary auth-btn" id="auth-submit-btn" onclick="handleAuthSubmit()">Log In</button>
+      </div>
+      <div id="auth-mode-hint" class="auth-hint">Use your email and password to access your existing account.</div>
+      <div class="auth-separator">or</div>
+      <div class="btn-row">
+        <button class="btn btn-success" id="google-btn" onclick="signInWithGoogle()">Continue with Google</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="quota-modal" class="modal-overlay">
+    <div class="modal-card">
+      <h3>Free Trial Completed</h3>
+      <p>
+        You have successfully used your free document analysis. To unlock unlimited access
+        and premium models, please contact our team to upgrade your account.
+      </p>
+      <div class="btn-row">
+        <a
+          class="btn btn-primary"
+          href="mailto:arkaofficial13@gmail.com?subject=AgentX%20Pro%20Upgrade"
+          style="text-decoration:none;display:inline-flex;"
+        >Contact Sales</a>
+        <button class="btn btn-secondary" onclick="hideQuotaModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const API = "";
+    let activeThreadId = "";
+    let latestResult = null;
+    let supabaseClient = null;
+    let accessToken = "";
+    let currentProfile = null;
+    let authConfig = null;
+    let authMode = "signin";
+    let backendProgressTimer = null;
+    let backendProgressStartedAt = 0;
+
+    function toast(message, type = "ok") {
+      const t = document.createElement("div");
+      t.className = `toast ${type}`;
+      t.textContent = message;
+      document.getElementById("toast-wrap").appendChild(t);
+      setTimeout(() => t.remove(), 4200);
+    }
+
+    function setAuthError(message = "") {
+      const box = document.getElementById("auth-error");
+      if (!box) return;
+      if (!message) {
+        box.textContent = "";
+        box.classList.remove("show");
+        return;
+      }
+      box.textContent = message;
+      box.classList.add("show");
+    }
+
+    function setAuthBusy(isBusy) {
+      ["auth-submit-btn", "google-btn", "auth-tab-signin", "auth-tab-signup"].forEach((id) => {
+        const btn = document.getElementById(id);
+        if (btn) btn.disabled = !!isBusy;
+      });
+    }
+
+    function setBackendWorking(isWorking, message = "") {
+      const panel = document.getElementById("backend-progress");
+      const text = document.getElementById("backend-progress-text");
+      if (!panel || !text) return;
+
+      if (!isWorking) {
+        panel.classList.remove("show");
+        if (backendProgressTimer) {
+          clearInterval(backendProgressTimer);
+          backendProgressTimer = null;
+        }
+        return;
+      }
+
+      backendProgressStartedAt = Date.now();
+      text.textContent = message || "Processing in backend...";
+      panel.classList.add("show");
+
+      if (backendProgressTimer) {
+        clearInterval(backendProgressTimer);
+      }
+      backendProgressTimer = setInterval(() => {
+        const elapsed = Math.max(1, Math.floor((Date.now() - backendProgressStartedAt) / 1000));
+        text.textContent = `${message || "Processing in backend..."} ${elapsed}s`;
+      }, 1000);
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode === "signup" ? "signup" : "signin";
+      const submitBtn = document.getElementById("auth-submit-btn");
+      const hint = document.getElementById("auth-mode-hint");
+      const tabSignin = document.getElementById("auth-tab-signin");
+      const tabSignup = document.getElementById("auth-tab-signup");
+
+      if (submitBtn) {
+        submitBtn.textContent = authMode === "signup" ? "Create Account" : "Log In";
+      }
+      if (hint) {
+        hint.textContent = authMode === "signup"
+          ? "Create a new account. You may receive an email verification step based on your Supabase settings."
+          : "Use your email and password to access your existing account.";
+      }
+      if (tabSignin) tabSignin.classList.toggle("active", authMode === "signin");
+      if (tabSignup) tabSignup.classList.toggle("active", authMode === "signup");
+      setAuthError("");
+    }
+
+    async function handleAuthSubmit() {
+      if (authMode === "signup") {
+        await signUp();
+        return;
+      }
+      await signIn();
+    }
+
+    async function sendActivity(action, status = "info", details = {}, overrides = {}) {
+      if (!accessToken) return;
+      try {
+        await authedFetch(`${API}/activity/me`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action,
+            status,
+            source: "web",
+            thread_id: overrides.threadId || activeThreadId || null,
+            task_id: overrides.taskId || (latestResult && latestResult.task_id) || null,
+            details,
+          }),
+        });
+      } catch (err) {
+        console.warn("activity log failed", err);
+      }
+    }
+
+    function esc(value) {
+      const d = document.createElement("div");
+      d.textContent = value || "";
+      return d.innerHTML;
+    }
+
+    function prettyAgentType(type) {
+      const map = {
+        contract_review: "Contract Review",
+        risk_analysis: "Risk Analysis",
+        compliance_analysis: "Compliance Analysis",
+        redliner: "Redliner",
+        cross_referencer: "Cross-Referencer",
+      };
+      return map[type] || type;
+    }
+
+    function stripThinkBlocks(text) {
+      return String(text || "")
+        .replace(/<think>[\s\S]*?<\/think>/gi, "")
+        .replace(/<think>|<\/think>/gi, "")
+        .trim();
+    }
+
+    function renderMarkdown(mdText) {
+      const source = stripThinkBlocks(mdText || "");
+      marked.setOptions({ gfm: true, breaks: true, mangle: false, headerIds: false });
+      const html = DOMPurify.sanitize(marked.parse(source || "(No output)"));
+      return `<article class="markdown-body">${html}</article>`;
+    }
+
+    async function authedFetch(url, options = {}) {
+      if (!accessToken) {
+        throw new Error("You are not authenticated");
+      }
+      const timeoutMs = typeof options.timeoutMs === "number" ? options.timeoutMs : 30000;
+      const fetchOptions = Object.assign({}, options);
+      delete fetchOptions.timeoutMs;
+
+      const headers = Object.assign({}, options.headers || {}, {
+        Authorization: `Bearer ${accessToken}`,
+      });
+      return fetchWithTimeout(url, Object.assign({}, fetchOptions, { headers }), timeoutMs);
+    }
+
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 30000) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+      const requestOptions = Object.assign({}, options, { signal: controller.signal });
+
+      try {
+        return await fetch(url, requestOptions);
+      } catch (error) {
+        if (error && error.name === "AbortError") {
+          throw new Error(`Request timed out after ${Math.floor(timeoutMs / 1000)}s`);
+        }
+        throw error;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    async function parseApiBody(response) {
+      const raw = await response.text();
+      if (!raw) return {};
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return { detail: raw };
+      }
+    }
+
+    function isTransientAuthError(message) {
+      const text = String(message || "").toLowerCase();
+      return text.includes("timed out") || text.includes("timeout") || text.includes("temporarily unavailable");
+    }
+
+    function showQuotaModal() {
+      document.getElementById("quota-modal").classList.add("show");
+    }
+
+    function hideQuotaModal() {
+      document.getElementById("quota-modal").classList.remove("show");
+    }
+
+    function updateCreditsBadge(profile) {
+      const badge = document.getElementById("credits-badge");
+      if (!profile) {
+        badge.textContent = "⚡ Login required";
+        return;
+      }
+      if (profile.role === "admin") {
+        badge.textContent = "🛠️ Admin";
+        return;
+      }
+      if ((profile.credits || 0) <= 0) {
+        badge.textContent = "⛔ Out of Credits";
+        return;
+      }
+      badge.textContent = `⚡ ${profile.credits} Task Remaining`;
+    }
+
+    async function loadProfile() {
+      const r = await authedFetch(`${API}/me`);
+      const data = await parseApiBody(r);
+      if (!r.ok) {
+        throw new Error(data.detail || r.statusText);
+      }
+      currentProfile = data;
+      updateCreditsBadge(currentProfile);
+      return data;
+    }
+
+    async function initAuth() {
+      let cfg;
+      try {
+        const cfgRes = await fetch(`${API}/auth/config`);
+        cfg = await cfgRes.json();
+      } catch {
+        setAuthError("Could not load authentication config from backend.");
+        return false;
+      }
+      authConfig = cfg;
+
+      if (!cfg.supabase_url || !cfg.supabase_anon_key) {
+        setAuthError("Auth is not configured. Add SUPABASE_URL and SUPABASE_ANON_KEY on backend.");
+        toast("Supabase auth config missing on backend", "err");
+        return false;
+      }
+
+      supabaseClient = window.supabase.createClient(cfg.supabase_url, cfg.supabase_anon_key);
+
+      supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+        accessToken = session?.access_token || "";
+        if (!accessToken) {
+          document.getElementById("auth-overlay").classList.add("show");
+          setAuthError("");
+          updateCreditsBadge(null);
+          return;
+        }
+        document.getElementById("auth-overlay").classList.remove("show");
+        setAuthError("");
+        try {
+          await loadProfile();
+          await loadThreads();
+          await loadDocuments();
+          await loadActivityTimeline();
+        } catch (err) {
+          console.error("auth state refresh failed", err);
+          if (isTransientAuthError(err.message)) {
+            toast(`Session restored, but backend is slow: ${err.message}`, "err");
+            return;
+          }
+          document.getElementById("auth-overlay").classList.add("show");
+          setAuthError(`Authenticated, but profile initialization failed: ${err.message}`);
+        }
+      });
+
+      const { data } = await supabaseClient.auth.getSession();
+      accessToken = data.session?.access_token || "";
+
+      if (accessToken) {
+        document.getElementById("auth-overlay").classList.remove("show");
+        try {
+          await loadProfile();
+          await loadThreads();
+          await loadDocuments();
+          await loadActivityTimeline();
+        } catch (err) {
+          if (isTransientAuthError(err.message)) {
+            toast(`Session restored, but backend is slow: ${err.message}`, "err");
+            return true;
+          }
+          document.getElementById("auth-overlay").classList.add("show");
+          setAuthError(`Authenticated, but profile initialization failed: ${err.message}`);
+          return false;
+        }
+        return true;
+      }
+
+      document.getElementById("auth-overlay").classList.add("show");
+      setAuthError("");
+      updateCreditsBadge(null);
+      return false;
+    }
+
+    async function signIn() {
+      if (!supabaseClient) return;
+      const email = document.getElementById("auth-email").value.trim();
+      const password = document.getElementById("auth-password").value;
+
+      if (!email || !password) {
+        setAuthError("Email and password are required.");
+        return;
+      }
+
+      setAuthError("");
+      setAuthBusy(true);
+      setBackendWorking(true, "Signing in with email/password...");
+      await sendActivity("auth.signin.attempt", "info", { email });
+
+      let data;
+      let error;
+      try {
+        const res = await supabaseClient.auth.signInWithPassword({ email, password });
+        data = res.data;
+        error = res.error;
+      } finally {
+        setAuthBusy(false);
+        setBackendWorking(false);
+      }
+
+      if (error) {
+        setAuthError(error.message);
+        await sendActivity("auth.signin.failed", "error", { email, error: error.message });
+        toast(error.message, "err");
+        return;
+      }
+
+      accessToken = data.session?.access_token || "";
+      document.getElementById("auth-overlay").classList.remove("show");
+
+      try {
+        await loadProfile();
+        await loadThreads();
+        await loadDocuments();
+        await loadActivityTimeline();
+        await sendActivity("auth.signin.success", "success", { email });
+      } catch (err) {
+        document.getElementById("auth-overlay").classList.add("show");
+        setAuthError(`Login succeeded, but backend profile setup failed: ${err.message}`);
+        await sendActivity("auth.signin.profile_failed", "error", { email, error: err.message });
+        return;
+      }
+
+      toast("Logged in successfully");
+    }
+
+    async function signUp() {
+      if (!supabaseClient) return;
+      const email = document.getElementById("auth-email").value.trim();
+      const password = document.getElementById("auth-password").value;
+
+      if (!email || !password) {
+        setAuthError("Email and password are required for signup.");
+        return;
+      }
+
+      setAuthError("");
+      setAuthBusy(true);
+      setBackendWorking(true, "Creating your account...");
+      await sendActivity("auth.signup.attempt", "info", { email });
+
+      let error;
+      try {
+        const res = await supabaseClient.auth.signUp({ email, password });
+        error = res.error;
+      } finally {
+        setAuthBusy(false);
+        setBackendWorking(false);
+      }
+
+      if (error) {
+        setAuthError(error.message);
+        await sendActivity("auth.signup.failed", "error", { email, error: error.message });
+        toast(error.message, "err");
+        return;
+      }
+      await sendActivity("auth.signup.success", "success", { email });
+      toast("Signup successful. Please verify email if prompted, then log in.");
+    }
+
+    async function signInWithGoogle() {
+      if (!supabaseClient) return;
+
+      setAuthError("");
+      setAuthBusy(true);
+      setBackendWorking(true, "Redirecting to Google sign-in...");
+      await sendActivity("auth.google.attempt", "info", {});
+
+      const configuredRedirect = (authConfig && authConfig.google_redirect_uri ? authConfig.google_redirect_uri : "").trim();
+      const defaultRedirect = `${window.location.origin}/auth/callback/google`;
+      const looksLikeSupabaseCallback = /supabase\.co\/auth\/v1\/callback/i.test(configuredRedirect);
+      const redirectTo = !configuredRedirect || looksLikeSupabaseCallback
+        ? defaultRedirect
+        : configuredRedirect;
+
+      const { error } = await supabaseClient.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo },
+      });
+
+      setAuthBusy(false);
+      setBackendWorking(false);
+
+      if (error) {
+        setAuthError(error.message);
+        await sendActivity("auth.google.failed", "error", { error: error.message });
+        toast(error.message, "err");
+      }
+    }
+
+    function bindAuthKeyboardShortcuts() {
+      const email = document.getElementById("auth-email");
+      const password = document.getElementById("auth-password");
+      [email, password].forEach((el) => {
+        if (!el) return;
+        el.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            signIn();
+          }
+        });
+      });
+    }
+
+    function setLlmRouteBadge(llmMeta) {
+      const badge = document.getElementById("llm-route-badge");
+      if (!badge) return;
+
+      if (!llmMeta || !llmMeta.model) {
+        badge.textContent = "● Model pending";
+        return;
+      }
+
+      const tier = llmMeta.tier || "Tier";
+      const model = llmMeta.model || "Unknown Model";
+      badge.textContent = `● ${tier}: ${model}`;
+    }
+
+    async function checkHealth() {
+      try {
+        const r = await fetch(`${API}/health/details`);
+        const d = await r.json();
+        document.getElementById("status-badge").textContent = d.status === "healthy" ? "Online" : "Offline";
+        document.getElementById("status-text").textContent = d.status === "healthy"
+          ? `Tracing: ${d.langsmith_project || "n/a"} | Checkpoint: ${d.checkpoint_backend || "n/a"}`
+          : "Backend unavailable";
+      } catch {
+        document.getElementById("status-badge").textContent = "Offline";
+        document.getElementById("status-text").textContent = "Backend unavailable";
+      }
+    }
+
+    function updateActiveThreadLabel() {
+      const el = document.getElementById("active-thread-label");
+      if (!activeThreadId) {
+        el.textContent = "No active thread";
+        return;
+      }
+      el.textContent = `Thread: ${activeThreadId}`;
+    }
+
+    function createNewThread() {
+      activeThreadId = crypto.randomUUID();
+      updateActiveThreadLabel();
+      document.querySelectorAll(".thread-item").forEach(item => item.classList.remove("active"));
+      toast("New thread created");
+      sendActivity("thread.created", "info", {}, { threadId: activeThreadId });
+    }
+
+    async function loadThreads() {
+      try {
+        const r = await authedFetch(`${API}/threads/me?limit=100`);
+        const threads = await parseApiBody(r);
+        if (!r.ok) throw new Error(threads.detail || r.statusText);
+        const box = document.getElementById("thread-list");
+
+        if (!Array.isArray(threads) || threads.length === 0) {
+          box.innerHTML = '<div class="thread-item">No thread history yet.</div>';
+          return;
+        }
+
+        box.innerHTML = threads.map(t => {
+          const isActive = t.thread_id === activeThreadId ? "active" : "";
+          const date = new Date(t.updated_at).toLocaleString();
+          return `
+            <div class="thread-item ${isActive}" onclick="selectThread('${esc(t.thread_id)}')">
+              <div class="thread-id">${esc(t.thread_id)}</div>
+              <div class="thread-meta">
+                <span>${esc(prettyAgentType(t.last_agent_type))}</span>
+                <span>${esc(t.last_status)}</span>
+              </div>
+              <div class="thread-meta" style="margin-top:4px;">${esc(date)}</div>
+            </div>
+          `;
+        }).join("");
+
+        if (!activeThreadId) {
+          activeThreadId = threads[0].thread_id;
+          updateActiveThreadLabel();
+        }
+      } catch (e) {
+        toast(`Failed to load threads: ${e.message}`, "err");
+      }
+    }
+
+    async function loadDocuments() {
+      const box = document.getElementById("doc-list");
+      if (!box) return;
+
+      try {
+        const r = await authedFetch(`${API}/documents/me?limit=100`);
+        const docs = await parseApiBody(r);
+        if (!r.ok) throw new Error(docs.detail || r.statusText);
+
+        if (!Array.isArray(docs) || docs.length === 0) {
+          box.innerHTML = '<div class="doc-item">No uploads or saved text submissions yet.</div>';
+          return;
+        }
+
+        box.innerHTML = docs.map((d) => {
+          const updatedAt = d.updated_at ? new Date(d.updated_at).toLocaleString() : "n/a";
+          const preview = (d.primary_preview || "").slice(0, 260);
+          return `
+            <div class="doc-item">
+              <div class="doc-title">${esc(d.filename || "inline-text")}</div>
+              <div class="doc-meta">
+                <span>${esc(prettyAgentType(d.agent_type || "general"))}</span>
+                <span>${esc(d.status || "n/a")}</span>
+                <span>${esc(d.primary_source_type || "text")}</span>
+                <span>${esc(String(d.extracted_characters || 0))} chars</span>
+                <span>${esc(updatedAt)}</span>
+              </div>
+              <div class="doc-preview">${esc(preview || "(no preview)")}</div>
+            </div>
+          `;
+        }).join("");
+      } catch (e) {
+        box.innerHTML = `<div class="doc-item">Failed to load document vault: ${esc(e.message)}</div>`;
+      }
+    }
+
+    async function loadActivityTimeline() {
+      const box = document.getElementById("activity-list");
+      if (!box) return;
+
+      try {
+        const r = await authedFetch(`${API}/activity/me?limit=60`);
+        const rows = await parseApiBody(r);
+        if (!r.ok) throw new Error(rows.detail || r.statusText);
+
+        if (!Array.isArray(rows) || rows.length === 0) {
+          box.innerHTML = '<div class="doc-item">No activity yet.</div>';
+          return;
+        }
+
+        box.innerHTML = rows.map((row) => {
+          const at = row.timestamp ? new Date(row.timestamp).toLocaleString() : "n/a";
+          return `
+            <div class="doc-item">
+              <div class="doc-title">${esc(row.action || "activity")}</div>
+              <div class="doc-meta">
+                <span>${esc(row.status || "info")}</span>
+                <span>thread ${esc(row.thread_id || "-")}</span>
+                <span>${esc(at)}</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (e) {
+        box.innerHTML = `<div class="doc-item">Failed to load activity: ${esc(e.message)}</div>`;
+      }
+    }
+
+    function selectThread(threadId) {
+      activeThreadId = threadId;
+      updateActiveThreadLabel();
+      document.querySelectorAll(".thread-item").forEach(item => item.classList.remove("active"));
+      const selected = [...document.querySelectorAll(".thread-item")].find(n => n.textContent.includes(threadId));
+      if (selected) selected.classList.add("active");
+      toast("Thread selected");
+      sendActivity("thread.selected", "info", {}, { threadId });
+      loadLatestThreadRun(threadId);
+    }
+
+    async function loadLatestThreadRun(threadId) {
+      let payload;
+      try {
+        const r = await authedFetch(`${API}/thread/${encodeURIComponent(threadId)}/me`);
+
+        try {
+          payload = await r.json();
+        } catch {
+          toast("This historical thread is corrupted", "err");
+          return;
+        }
+
+        if (!r.ok || !payload || payload.status !== "ok" || !payload.data) {
+          toast("This historical thread is corrupted", "err");
+          return;
+        }
+
+        const data = payload.data;
+
+        document.getElementById("input-data").value = data.input_data || "";
+        document.getElementById("secondary-input-data").value = data.secondary_input_data || "";
+
+        const select = document.getElementById("agent-type");
+        if ([...select.options].some(o => o.value === data.agent_type)) {
+          select.value = data.agent_type;
+        }
+
+        latestResult = {
+          thread_id: data.thread_id,
+          task_id: data.task_id,
+          status: data.status,
+          llm_metadata: data.llm_metadata || {},
+          output_data: data.output_data,
+          execution_time_ms: 0,
+        };
+        document.getElementById("result-meta").textContent = `Task ${data.task_id} | Status ${data.status} | Restored`;
+        document.getElementById("result-body").innerHTML = renderMarkdown(data.output_data || "(no output)");
+        setLlmRouteBadge(data.llm_metadata || {});
+      } catch (e) {
+        toast("This historical thread is corrupted", "err");
+      }
+    }
+
+    async function loadAgents() {
+      try {
+        const r = await fetch(`${API}/agents`);
+        const agents = await r.json();
+
+        const agentGrid = document.getElementById("agent-grid");
+        const select = document.getElementById("agent-type");
+
+        agentGrid.innerHTML = agents.map(a => `
+          <div class="agent-item">
+            <div><strong>${esc(a.name)}</strong></div>
+            <div style="color:var(--muted);font-size:12px;margin-top:4px;">${esc(prettyAgentType(a.agent_type))}</div>
+            <div style="color:#bcd4f1;font-size:12px;margin-top:4px;">${esc(a.status)} | ${esc(a.agent_id)}</div>
+          </div>
+        `).join("");
+
+        const uniqueTypes = [...new Set(agents.map(a => a.agent_type))];
+        select.innerHTML = uniqueTypes.map(t => `<option value="${esc(t)}">${esc(prettyAgentType(t))}</option>`).join("");
+      } catch (e) {
+        toast(`Failed to load agents: ${e.message}`, "err");
+      }
+    }
+
+    async function submitTask() {
+      const input = document.getElementById("input-data").value.trim();
+      const secondary = document.getElementById("secondary-input-data").value.trim();
+      const agentType = document.getElementById("agent-type").value;
+      const fileInput = document.getElementById("file-input");
+      const secondaryFileInput = document.getElementById("secondary-file-input");
+      const hasPrimaryFile = !!(fileInput.files && fileInput.files[0]);
+      const hasSecondaryFile = !!(secondaryFileInput.files && secondaryFileInput.files[0]);
+
+      if (!input && !hasPrimaryFile) {
+        toast("Provide primary text or upload a primary file", "err");
+        return;
+      }
+
+      if (agentType === "cross_referencer" && !secondary && !hasSecondaryFile) {
+        toast("Cross-Referencer needs secondary text or secondary file", "err");
+        return;
+      }
+
+      if (!activeThreadId) {
+        createNewThread();
+      }
+
+      const btn = document.getElementById("submit-btn");
+      const uploadBtn = document.getElementById("upload-btn");
+      const submitLabel = btn ? btn.textContent : "Run Analysis";
+      const uploadLabel = uploadBtn ? uploadBtn.textContent : "Upload and Analyze";
+      btn.disabled = true;
+      if (uploadBtn) uploadBtn.disabled = true;
+      btn.textContent = "Running...";
+      if (uploadBtn) uploadBtn.textContent = "Uploading...";
+      const hasAnyFile = hasPrimaryFile || hasSecondaryFile;
+      const busyMessage = hasAnyFile
+        ? "Processing large file... this may take a minute. Please keep this tab open."
+        : "Backend is running your analysis...";
+      setBackendWorking(true, busyMessage);
+      await sendActivity("analysis.started", "info", { agent_type: agentType, mode: "mixed" });
+
+      try {
+        const form = new FormData();
+        form.append("thread_id", activeThreadId);
+        form.append("agent_type", agentType);
+        form.append("primary_input_text", input);
+        form.append("secondary_input_text", secondary);
+        form.append("metadata_json", JSON.stringify({ source: "workspace", input_mode: "mixed" }));
+
+        if (hasPrimaryFile) {
+          form.append("file", fileInput.files[0]);
+        }
+        if (hasSecondaryFile) {
+          form.append("secondary_file", secondaryFileInput.files[0]);
+        }
+
+        const r = await authedFetch(`${API}/upload/me`, {
+          method: "POST",
+          body: form,
+          timeoutMs: 300000,
+        });
+        const data = await r.json();
+        if (r.status === 403) {
+          showQuotaModal();
+          throw new Error(data.detail || "Quota Exceeded");
+        }
+        if (!r.ok) throw new Error(data.detail || r.statusText);
+
+        const result = data.task_result || data;
+        handleTaskResult(result);
+        await loadProfile();
+        await sendActivity("analysis.completed", "success", {
+          agent_type: agentType,
+          execution_time_ms: result.execution_time_ms || 0,
+        }, { taskId: result.task_id, threadId: result.thread_id });
+        toast("Analysis completed");
+        loadThreads();
+        loadDocuments();
+        loadActivityTimeline();
+      } catch (e) {
+        await sendActivity("analysis.failed", "error", { agent_type: agentType, error: e.message });
+        toast(`Task failed: ${e.message}`, "err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = submitLabel;
+        if (uploadBtn) {
+          uploadBtn.disabled = false;
+          uploadBtn.textContent = uploadLabel;
+        }
+        setBackendWorking(false);
+      }
+    }
+
+    async function uploadAndProcess() {
+      await submitTask();
+    }
+
+    function handleTaskResult(result) {
+      latestResult = result;
+      activeThreadId = result.thread_id || activeThreadId;
+      updateActiveThreadLabel();
+
+       if (currentProfile && currentProfile.role !== "admin" && typeof result.credits_remaining === "number") {
+        currentProfile.credits = result.credits_remaining;
+        updateCreditsBadge(currentProfile);
+      }
+
+      const meta = document.getElementById("result-meta");
+      meta.textContent = `Task ${result.task_id} | Status ${result.status} | ${result.execution_time_ms || 0} ms`;
+
+      const body = document.getElementById("result-body");
+      const content = result.errors && result.errors.length > 0
+        ? `## Errors\n${result.errors.map(e => `- ${e}`).join("\n")}\n\n${result.output_data || ""}`
+        : result.output_data || "(no output)";
+      body.innerHTML = renderMarkdown(content);
+      setLlmRouteBadge(result.llm_metadata || {});
+    }
+
+    async function loadLogsForCurrentTask() {
+      if (!latestResult || !latestResult.task_id) {
+        toast("Run a task first", "err");
+        return;
+      }
+
+      try {
+        await sendActivity("logs.fetch.started", "info", {}, { taskId: latestResult.task_id });
+        const r = await authedFetch(`${API}/logs/${latestResult.task_id}/me`);
+        const logs = await r.json();
+        if (!r.ok) throw new Error(logs.detail || r.statusText);
+
+        const lines = logs.map(l => `- [${new Date(l.timestamp).toLocaleTimeString()}] ${l.stage}: ${l.message}`).join("\n");
+        const body = document.getElementById("result-body");
+        body.innerHTML = renderMarkdown(`## Execution Logs\n\n${lines}`);
+        await sendActivity("logs.fetch.completed", "success", { count: logs.length }, { taskId: latestResult.task_id });
+      } catch (e) {
+        await sendActivity("logs.fetch.failed", "error", { error: e.message }, { taskId: latestResult.task_id });
+        toast(`Failed to fetch logs: ${e.message}`, "err");
+      }
+    }
+
+    function exportReport() {
+      if (!latestResult) {
+        toast("No result available to export", "err");
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: "pt", format: "a4" });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const marginX = 52;
+      const contentWidth = pageWidth - marginX * 2;
+      const bottomMargin = 56;
+      const headerTopY = 100;
+      const headerRowSpacing = 14;
+      const contentStartY = 170;
+      let y = contentStartY;
+
+      function drawHeader() {
+        const now = new Date();
+        doc.setFillColor(12, 32, 58);
+        doc.rect(0, 0, pageWidth, 78, "F");
+        doc.setTextColor(245, 250, 255);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(16);
+        doc.text("AgentX Legal Audit Report", marginX, 34);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(10);
+        doc.text(`Date: ${now.toLocaleString()}`, marginX, 52);
+        doc.text(`Task ID: ${latestResult.task_id || "n/a"}`, pageWidth - marginX, 52, { align: "right" });
+        doc.setTextColor(33, 52, 77);
+        doc.setDrawColor(196, 212, 235);
+        doc.line(marginX, 86, pageWidth - marginX, 86);
+        doc.setTextColor(20, 31, 46);
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(10);
+        const metaRows = [
+          `Thread: ${latestResult.thread_id || "n/a"}`,
+          `Checkpoint: ${latestResult.checkpoint_id || "n/a"}`,
+          `Status: ${latestResult.status || "n/a"}`,
+          `LLM: ${(latestResult.llm_metadata && latestResult.llm_metadata.model) || "n/a"}`,
+        ];
+        metaRows.forEach((line, idx) => {
+          doc.text(line, marginX, headerTopY + idx * headerRowSpacing);
+        });
+      }
+
+      function ensureSpace(heightNeeded) {
+        if (y + heightNeeded <= pageHeight - bottomMargin) return;
+        doc.addPage();
+        drawHeader();
+        y = contentStartY;
+      }
+
+      function renderParagraph(text) {
+        const lines = doc.splitTextToSize(text, contentWidth);
+        const blockHeight = lines.length * 14 + 6;
+        ensureSpace(blockHeight);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(11);
+        doc.text(lines, marginX, y);
+        y += blockHeight;
+      }
+
+      function renderHeading(text, level) {
+        const size = level === 1 ? 15 : level === 2 ? 13 : 12;
+        ensureSpace(24);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(size);
+        doc.text(text, marginX, y);
+        y += 18;
+      }
+
+      function renderTable(rows) {
+        if (!rows.length) return;
+        const colCount = rows[0].length;
+        const colWidth = contentWidth / Math.max(1, colCount);
+        const rowHeight = 22;
+
+        rows.forEach((row, rowIdx) => {
+          ensureSpace(rowHeight + 4);
+          const fill = rowIdx === 0 ? [220, 231, 247] : rowIdx % 2 === 0 ? [248, 251, 255] : [255, 255, 255];
+          for (let col = 0; col < colCount; col++) {
+            const x = marginX + col * colWidth;
+            doc.setFillColor(fill[0], fill[1], fill[2]);
+            doc.setDrawColor(170, 190, 214);
+            doc.rect(x, y - 14, colWidth, rowHeight, "FD");
+
+            doc.setFont("helvetica", rowIdx === 0 ? "bold" : "normal");
+            doc.setFontSize(10);
+            doc.setTextColor(25, 42, 65);
+
+            const cell = String(row[col] || "");
+            const cellLines = doc.splitTextToSize(cell, colWidth - 8).slice(0, 2);
+            doc.text(cellLines, x + 4, y);
+          }
+          y += rowHeight;
+        });
+        y += 8;
+      }
+
+      function parseTableBlock(lines, startIdx) {
+        const rows = [];
+        let i = startIdx;
+        while (i < lines.length && lines[i].includes("|")) {
+          const line = lines[i].trim();
+          if (/^\|?\s*[-:]+[-| :]*\|?\s*$/.test(line)) {
+            i += 1;
+            continue;
+          }
+          const cells = line.replace(/^\|/, "").replace(/\|$/, "").split("|").map(c => c.trim());
+          rows.push(cells);
+          i += 1;
+        }
+        return { rows, nextIndex: i - 1 };
+      }
+
+      drawHeader();
+
+      const content = stripThinkBlocks(latestResult.output_data || "(No output)");
+      const lines = content.split(/\r?\n/);
+      for (let i = 0; i < lines.length; i++) {
+        const raw = lines[i];
+        const line = raw.trim();
+        if (!line) {
+          y += 6;
+          continue;
+        }
+
+        if (line.includes("|") && i + 1 < lines.length && /[-:| ]{3,}/.test(lines[i + 1])) {
+          const parsed = parseTableBlock(lines, i);
+          renderTable(parsed.rows);
+          i = parsed.nextIndex;
+          continue;
+        }
+
+        if (line.startsWith("### ")) {
+          renderHeading(line.replace(/^###\s+/, ""), 3);
+          continue;
+        }
+        if (line.startsWith("## ")) {
+          renderHeading(line.replace(/^##\s+/, ""), 2);
+          continue;
+        }
+        if (line.startsWith("# ")) {
+          renderHeading(line.replace(/^#\s+/, ""), 1);
+          continue;
+        }
+
+        renderParagraph(line.replace(/^[-*]\s+/, "• "));
+      }
+
+      const safeTaskId = (latestResult.task_id || "report").replace(/[^a-zA-Z0-9_-]/g, "_");
+      doc.save(`agentx_report_${safeTaskId}.pdf`);
+      toast("PDF report downloaded");
+    }
+
+    function wireDropzone() {
+      const zone = document.getElementById("drop-zone");
+      const input = document.getElementById("file-input");
+
+      zone.addEventListener("click", () => input.click());
+      zone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        zone.classList.add("dragover");
+      });
+      zone.addEventListener("dragleave", () => zone.classList.remove("dragover"));
+      zone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        zone.classList.remove("dragover");
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          input.files = e.dataTransfer.files;
+          zone.textContent = `Selected: ${e.dataTransfer.files[0].name}`;
+          zone.appendChild(input);
+        }
+      });
+      input.addEventListener("change", () => {
+        if (input.files && input.files[0]) {
+          zone.textContent = `Selected: ${input.files[0].name}`;
+          zone.appendChild(input);
+        }
+      });
+    }
+
+    async function init() {
+      checkHealth();
+      updateActiveThreadLabel();
+      setAuthMode("signin");
+      wireDropzone();
+      bindAuthKeyboardShortcuts();
+      await loadAgents();
+      const ready = await initAuth();
+      if (ready) {
+        await loadThreads();
+        await loadDocuments();
+        await loadActivityTimeline();
+        await sendActivity("session.initialized", "success", { authenticated: true });
+      }
+      setInterval(checkHealth, 30000);
+    }
+
+    init();
+  </script>
+</body>
+</html>
